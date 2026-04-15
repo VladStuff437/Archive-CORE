@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archive C.O.R.E. — Пробуждение</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Share+Tech+Mono&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0804;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      cursor: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="3" fill="none" stroke="%23c8a050" stroke-width="1"/><line x1="10" y1="2" x2="10" y2="6" stroke="%23c8a050" stroke-width="1"/><line x1="10" y1="14" x2="10" y2="18" stroke="%23c8a050" stroke-width="1"/><line x1="2" y1="10" x2="6" y2="10" stroke="%23c8a050" stroke-width="1"/><line x1="14" y1="10" x2="18" y2="10" stroke="%23c8a050" stroke-width="1"/></svg>') 10 10, crosshair;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    #ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+    }
+
+    /* ── HUD Bottom-left (Arcanum-style) ── */
+    #hud-left {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: linear-gradient(135deg, #1a1408 0%, #0d0a04 100%);
+      border: 2px solid #5a4020;
+      border-radius: 6px;
+      padding: 10px 14px;
+      min-width: 190px;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 8px rgba(90, 64, 32, 0.3);
+    }
+
+    .portrait-frame {
+      width: 52px;
+      height: 52px;
+      border: 2px solid #6a5030;
+      background: #0a0804;
+      display: inline-block;
+      vertical-align: top;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .portrait-frame canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-bars {
+      display: inline-block;
+      vertical-align: top;
+      margin-left: 8px;
+    }
+
+    .bar-row {
+      margin: 3px 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .bar-label {
+      color: #8a7050;
+      font-size: 10px;
+      width: 24px;
+    }
+
+    .bar-outer {
+      width: 90px;
+      height: 10px;
+      background: #1a1208;
+      border: 1px solid #4a3520;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-inner {
+      height: 100%;
+      transition: width 0.4s;
+      border-radius: 1px;
+    }
+
+    .bar-hp .bar-inner {
+      background: linear-gradient(90deg, #8b1a1a, #c43030);
+    }
+
+    .bar-ap .bar-inner {
+      background: linear-gradient(90deg, #1a5a8b, #3090c4);
+    }
+
+    .bar-name {
+      color: #c8a050;
+      font-size: 11px;
+      margin-bottom: 4px;
+      font-family: 'IM Fell English SC', serif;
+    }
+
+    /* ── Inventory ── */
+    #hud-right {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: linear-gradient(135deg, #0d0a04 0%, #1a1408 100%);
+      border: 2px solid #5a4020;
+      border-radius: 6px;
+      padding: 10px 14px;
+      min-width: 200px;
+      display: none;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 8px rgba(90, 64, 32, 0.3);
+    }
+
+    #hud-right h3 {
+      color: #c8a050;
+      font-size: 12px;
+      margin-bottom: 6px;
+      font-family: 'IM Fell English SC', serif;
+      border-bottom: 1px solid #3a2810;
+      padding-bottom: 4px;
+    }
+
+    #hud-right .item {
+      color: #9a8060;
+      font-size: 11px;
+      margin: 4px 0;
+    }
+
+    #hud-right .item .ct {
+      color: #c8a050;
+    }
+
+    /* ── Objective ── */
+    #objective-panel {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #c8a050;
+      font-size: 12px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(26, 20, 8, 0.92) 0%, rgba(13, 10, 4, 0.88) 100%);
+      padding: 7px 24px;
+      border: 1px solid #5a4020;
+      border-radius: 4px;
+      font-family: 'IM Fell English SC', serif;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ── Interact ── */
+    #interact-prompt {
+      position: absolute;
+      bottom: 140px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #c8a050;
+      font-size: 13px;
+      background: rgba(26, 20, 8, 0.92);
+      padding: 6px 18px;
+      border: 1px solid #6a5030;
+      border-radius: 3px;
+      display: none;
+      animation: pulse 1.8s infinite;
+      font-family: 'IM Fell English SC', serif;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.35
+      }
+    }
+
+    /* ── Dialogue ── */
+    #dialogue-box {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 660px;
+      background: linear-gradient(180deg, #1a1408 0%, #0d0a04 100%);
+      border: 2px solid #6a5030;
+      border-radius: 6px;
+      padding: 16px 22px;
+      display: none;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.7), inset 0 0 30px rgba(0, 0, 0, 0.4);
+    }
+
+    #dialogue-box.active {
+      display: block;
+    }
+
+    #dialogue-box::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 20px;
+      right: 20px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #c8a050, transparent);
+    }
+
+    #dlg-speaker {
+      color: #c8a050;
+      font-size: 14px;
+      font-family: 'IM Fell English SC', serif;
+      margin-bottom: 6px;
+    }
+
+    #dlg-text {
+      color: #b0a080;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    #dlg-prompt {
+      color: #6a5030;
+      font-size: 11px;
+      margin-top: 10px;
+    }
+
+    /* ── Cinematic ── */
+    #cinematic-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #0a0804;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      transition: opacity 1.5s;
+    }
+
+    .cin-title {
+      font-size: 34px;
+      color: #c8a050;
+      font-family: 'IM Fell English SC', serif;
+      margin-bottom: 24px;
+      letter-spacing: 5px;
+      text-shadow: 0 0 30px rgba(200, 160, 80, 0.25);
+    }
+
+    .cin-lore {
+      color: #7a6040;
+      font-size: 14px;
+      line-height: 2.2;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .cin-sub {
+      color: #4a3820;
+      font-size: 12px;
+      margin-top: 32px;
+      font-family: 'IM Fell English SC', serif;
+      animation: pulse 2s infinite;
+    }
+
+    /* ── Minimap ── */
+    #minimap {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      border: 2px solid #5a4020;
+      border-radius: 4px;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="game"></canvas>
+  <div id="ui-overlay">
+    <div id="hud-left">
+      <div class="portrait-frame"><canvas id="portrait-canvas" width="52" height="52"></canvas></div>
+      <div class="hud-bars">
+        <div class="bar-name">Алан Арквейн</div>
+        <div class="bar-row"><span class="bar-label">HP</span>
+          <div class="bar-outer bar-hp">
+            <div class="bar-inner" id="hp-bar" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="bar-row"><span class="bar-label">AP</span>
+          <div class="bar-outer bar-ap">
+            <div class="bar-inner" id="ap-bar" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="hud-right">
+      <h3>⚙ Снаряжение</h3>
+      <div id="inv-list"></div>
+    </div>
+    <div id="objective-panel">Пробуждение...</div>
+    <div id="interact-prompt">[E] Взаимодействовать</div>
+    <div id="dialogue-box">
+      <div id="dlg-speaker"></div>
+      <div id="dlg-text"></div>
+      <div id="dlg-prompt"></div>
+    </div>
+    <canvas id="minimap" width="140" height="140"></canvas>
+    <div id="cinematic-overlay">
+      <div>
+        <div class="cin-title">A R C H I V E &ensp; C . O . R . E .</div>
+        <div class="cin-lore">
+          Эпоха пара и эфира давно минула...<br>
+          Но станция «Архив» всё ещё дышит.<br>
+          Криостазис завершён. Субъект: Алан Арквейн.<br>
+          Механизмы оживают. Шестерни вращаются.
+        </div>
+        <div class="cin-sub">— Нажмите любую клавишу —</div>
+      </div>
+    </div>
+  </div>
+  <!-- ═══ Engine ═══ -->
+  <script src="engine/iso.js"></script>
+  <script src="engine/input.js"></script>
+
+  <!-- ═══ Content ═══ -->
+  <script src="content/palette.js"></script>
+  <script src="content/map.js"></script>
+  <script src="content/dialogues.js"></script>
+  <script src="content/entities.js"></script>
+  <script src="content/core-dialogues.js"></script>
+
+  <!-- ═══ Gameplay ═══ -->
+  <script src="gameplay/state.js"></script>
+  <script src="gameplay/stats-ui.js"></script>
+  <script src="gameplay/dialogue.js"></script>
+  <script src="gameplay/player.js"></script>
+  <script src="gameplay/player-profile.js"></script>
+  <script src="gameplay/core-dialogue.js"></script>
+  <script src="gameplay/equipment.js"></script>
+  <script src="gameplay/interaction.js"></script>
+  <script src="gameplay/mission-echo.js"></script>
+  <script src="gameplay/sync-minigame.js"></script>
+  <script src="gameplay/story.js"></script>
+
+  <!-- ═══ Render ═══ -->
+  <script src="render/tiles.js"></script>
+  <script src="render/objects.js"></script>
+  <script src="render/player.js"></script>
+  <script src="render/hud.js"></script>
+  <script src="render/pipeline.js"></script>
+
+  <!-- ═══ Hard Archive & World ═══ -->
+  <script src="archive/hex-grid.js"></script>
+  <script src="archive/world-map.js"></script>
+  <script src="archive/hall-generator.js"></script>
+  <script src="archive/book-system.js"></script>
+  <script src="archive/archive-map.js"></script>
+  <script src="archive/archive-render.js"></script>
+  <script src="archive/archive-interact.js"></script>
+  <script src="archive/decrypt-system.js"></script>
+  <script src="archive/research-terminal.js"></script>
+  <script src="archive/lift-system.js"></script>
+  <script src="archive/first-hall.js"></script>
+
+  <!-- ═══ UI ═══ -->
+  <script src="ui/inventory-ui.js"></script>
+  <script src="ui/mission-ui.js"></script>
+
+  <!-- ═══ Effects ═══ -->
+  <script src="engine/terminal-pulse.js"></script>
+
+  <!-- ═══ Particles (needs Map + toScreen) ═══ -->
+  <script src="engine/particles.js"></script>
+
+  <!-- ═══ Entry Point ═══ -->
+  <script src="main.js"></script>
+</body>
+
+</html>
